@@ -1,6 +1,6 @@
 (function(){
   const $=s=>document.querySelector(s), view=$('#view'), toast=$('#toast');
-  let flow='rider', step=1, extra=null, pay='card', picked=0, timer;
+  let flow='rider', step=1, extra=null, pay='card', women=false, picked=0, timer;
   const PAY={cash:'cash',card:'card',wallet:'wallet'};
 
   // What each button on a screen does: [text on the button, action]. An action is a step
@@ -61,9 +61,14 @@
         note.lastChild.textContent=(pay==='cash'?'Pay Ahmed in cash':pay==='card'?'Card charged after the trip':'Wallet charged after the trip')+' · free cancellation until 5:30 AM';};
       b.forEach(x=>bind(x,()=>{pay=norm(x).toLowerCase();paint();}));paint();
     },
+    'Driver-post'(r){
+      const b=[...r.querySelectorAll('[aria-label="Ride type"] [role=radio]')];
+      const paint=()=>b.forEach((x,i)=>{const on=(i===1)===women;x.setAttribute('aria-checked',on);x.style.background=on?(i?'#FF8DC7':'#C4B5FD'):'#fff';x.style.boxShadow=on?'3px 3px 0 #1A1A1A':'none';});
+      b.forEach((x,i)=>bind(x,()=>{women=i===1;paint();if(women)say('Only women can book this ride. The driver can be a man or a woman');}));paint();
+    },
     arrived(r){stars(r);}, done(r){stars(r);},
     driving(r){
-      const names=['Sara','Mona','Omar'], where=['Waiting for Sara','Waiting for Mona','Waiting for Omar'];
+      const third=women?'Nour':'Omar', names=['Sara','Mona',third], where=names.map(n=>'Waiting for '+n);
       const rows=names.map(n=>[...r.querySelectorAll('b')].find(b=>norm(b)===n).closest('div'));
       const h=r.querySelector('h1'), p=h.previousElementSibling, no=[...r.querySelectorAll('u')].pop(), tag=[...r.querySelectorAll('span')].find(s=>norm(s)==='Sara, at her home'), end=target(r,'End trip at campus');
       const mk=(t,css)=>{const s=document.createElement('span');s.textContent=t;s.style.cssText='border-radius:99px;font-weight:700;white-space:nowrap;flex:none;'+css;return s;};
@@ -73,7 +78,7 @@
           else row.append(mk('Next','background:#fff;border:2px solid #1A1A1A;padding:3px 11px;font-size:12px'));});
         const all=picked>2; h.textContent=all?'Everyone is in':where[picked]; p.textContent=all?'3 of 3 picked up · on the way to campus':'Pickup '+(picked+1)+' of 3 · you have arrived';
         no.parentElement.style.visibility=all?'hidden':'visible'; if(!all)no.textContent=names[picked]+' did not show up';
-        tag.textContent=all?'On the way':['Sara, at her home','Mona, Maadi Metro','Omar, at his home'][picked];
+        tag.textContent=all?'On the way':['Sara, at her home','Mona, Maadi Metro',third+(women?', at her home':', at his home')][picked];
         end.style.background=all?'#1A1A1A':'#dcdcd3'; end.style.color=all?'#C6F135':'#4a4a4a';};
       bind(end,()=>picked>2?go('driver',11):say('Pick up all three riders first')); bind(no,()=>say(names[Math.min(picked,2)]+' would be marked as a no-show')); paint();
     }
@@ -87,7 +92,7 @@
 
   function draw(dx){
     const list=window.FLOWS[flow], key=extra||list[step-1][0];
-    const rider=flow==='rider'; let h=window.SCREENS[key]; if(rider)h=payText(h);
+    const rider=flow==='rider'; let h=window.SCREENS[key]; if(rider)h=payText(h);else if(women)h=h.replace(/Omar/g,'Nour').replace(/At his home/g,'At her home').replace(/>O</g,'>N<');
     view.innerHTML='<div class="in" style="--dx:'+dx+'px">'+h+'</div>'; toast.classList.remove('on');
     const r=view.firstChild.firstElementChild;
     (LINKS[key]||[]).forEach(([t,a])=>{if(key==='driving'&&/no.show|did not/.test(t))return;const el=target(r,t);if(el)bind(el,()=>run(a));else console.warn('No button',key,t);});
@@ -101,7 +106,7 @@
   }
   function read(){const m=location.hash.match(/^#(rider|driver)\/(\d+)$/), old=step, of=flow; extra=null;
     if(m){flow=m[1];step=Math.min(Math.max(+m[2],1),window.FLOWS[flow].length);}else{flow='rider';step=1;}
-    if(flow!==of||step<2)picked=0; if(flow==='driver'&&step<10)picked=0; if(flow==='rider'&&step===1)pay='card';
+    if(flow!==of||step<2)picked=0; if(flow==='driver'&&step<10)picked=0; if(step===1){pay='card';women=false;}
     draw(step<old&&flow===of?-18:18);}
   function fit(){const small=innerWidth<=820, h=small?innerHeight-122:innerHeight-170, w=small?innerWidth-48:390;
     document.documentElement.style.setProperty('--k',Math.max(.5,Math.min(1,h/860,w/390)).toFixed(4));}
